@@ -1,0 +1,70 @@
+name: Update Spotify Counter
+
+on:
+  workflow_dispatch:
+
+jobs:
+  update-counter:
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout public repo
+        uses: actions/checkout@v4
+
+      - name: Clone private repo
+        run: |
+          git clone https://x-access-token:${{ secrets.PRIVATE_REPO_PAT }}@github.com/tempforjmf-creator/jimination-spo-count.git spotify-counter-private
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: spotify-counter-private
+        run: npm install
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('spotify-counter-private/package-lock.json', 'spotify-counter-private/package.json') }}
+
+      - name: Install Playwright
+        working-directory: spotify-counter-private
+        run: npx playwright install chromium --with-deps --only-shell
+
+      - name: Restore Spotify Login
+        run: |
+          cat << 'EOF' > spotify-counter-private/spotify-login.json
+          ${{ secrets.SPOTIFY_LOGIN_JSON }}
+          EOF
+
+      - name: Copy history files to private repo
+        run: |
+          cp spotify-history.json spotify-counter-private/
+          cp spotify-snapshot.json spotify-counter-private/
+
+      - name: Run Counter
+        working-directory: spotify-counter-private
+        run: node generate-counter.js
+
+      - name: Copy generated files
+        run: |
+          cp -f spotify-counter-private/*.json . 2>/dev/null || true
+
+      - name: Commit updated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add counter.json
+          git add spotify-snapshot.json
+          git add spotify-history.json
+
+          git diff --staged --quiet || git commit -m "update spotify counter"
+
+          git push
