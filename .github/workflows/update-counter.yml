@@ -16,7 +16,7 @@ jobs:
 
       - name: Clone private repo
         run: |
-          git clone https://x-access-token:${{ secrets.PRIVATE_REPO_PAT }}@github.com/tempforjmf-creator/jimination-spo-count.git spotify-counter-private
+          git clone https://x-access-token:${{ secrets.PRIVATE_REPO_PAT }}@github.com/jmbn-bit/count-priv.git spotify-counter-private
 
       - name: Setup Node
         uses: actions/setup-node@v4
