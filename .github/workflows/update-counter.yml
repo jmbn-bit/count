@@ -16,7 +16,7 @@ jobs:
 
       - name: Clone private repo
         run: |
-          git clone https://x-access-token:${{ secrets.PRIVATE_REPO_PAT }}@github.com/jmbn-bit/count-priv.git spotify-counter-private
+          git clone https://x-access-token:${{ secrets.PRIVATE_REPO_PAT }}@github.com/jmbn-bit/count-priv.git count-priv
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -24,37 +24,37 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        working-directory: spotify-counter-private
+        working-directory: count-priv
         run: npm install
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('spotify-counter-private/package-lock.json', 'spotify-counter-private/package.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('count-priv/package-lock.json', 'count-priv/package.json') }}
 
       - name: Install Playwright
-        working-directory: spotify-counter-private
+        working-directory: count-priv
         run: npx playwright install chromium --with-deps --only-shell
 
       - name: Restore Spotify Login
         run: |
-          cat << 'EOF' > spotify-counter-private/spotify-login.json
+          cat << 'EOF' > count-priv/spotify-login.json
           ${{ secrets.SPOTIFY_LOGIN_JSON }}
           EOF
 
       - name: Copy history files to private repo
         run: |
-          cp spotify-history.json spotify-counter-private/
-          cp spotify-snapshot.json spotify-counter-private/
+          cp spotify-history.json count-priv/
+          cp spotify-snapshot.json count-priv/
 
       - name: Run Counter
-        working-directory: spotify-counter-private
+        working-directory: count-priv
         run: node generate-counter.js
 
       - name: Copy generated files
         run: |
-          cp -f spotify-counter-private/*.json . 2>/dev/null || true
+          cp -f count-priv/*.json . 2>/dev/null || true
 
       - name: Commit updated files
         run: |
