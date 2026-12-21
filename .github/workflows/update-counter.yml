@@ -33,6 +33,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('count-priv/package-lock.json', 'count-priv/package.json') }}
 
+      # FIX: repo Microsoft mengembalikan 403 dan membuat apt-get update gagal
+      - name: Remove broken Microsoft apt repo
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo rm -f /etc/apt/sources.list.d/*microsoft*
+
       - name: Install Playwright
         working-directory: count-priv
         run: npx playwright install chromium --with-deps --only-shell
@@ -52,19 +59,33 @@ jobs:
         working-directory: count-priv
         run: node generate-counter.js
 
+      # FIX: hanya salin file hasil, bukan semua *.json
+      # (sebelumnya package.json dan spotify-login.json ikut tersalin ke repo publik)
       - name: Copy generated files
         run: |
-          cp -f count-priv/*.json . 2>/dev/null || true
+          for f in counter.json spotify-snapshot.json spotify-history.json; do
+            if [ -f "count-priv/$f" ]; then
+              cp -f "count-priv/$f" .
+            fi
+          done
 
       - name: Commit updated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add counter.json
-          git add spotify-snapshot.json
-          git add spotify-history.json
+          # FIX: hanya add file yang memang ada, supaya tidak error
+          for f in counter.json spotify-snapshot.json spotify-history.json; do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
+          done
 
-          git diff --staged --quiet || git commit -m "update spotify counter"
-
-          git push
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "update spotify counter"
+            # FIX: sinkronkan dulu supaya push tidak ditolak
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
