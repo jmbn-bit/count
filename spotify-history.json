@@ -28,5 +28,11 @@
     "sentinel": 2620085622,
     "totalStreams": 8850138820,
     "totalDailyGain": 2255970
+  },
+  {
+    "date": "2026-12-24",
+    "sentinel": 2620767067,
+    "totalStreams": 8852191871,
+    "totalDailyGain": 2053051
   }
 ]
